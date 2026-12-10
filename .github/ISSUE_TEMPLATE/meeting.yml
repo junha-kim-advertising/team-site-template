@@ -1,0 +1,32 @@
+name: Meeting notes
+description: Record what the team decided and who does what by when.
+title: "[Meeting] "
+body:
+  - type: input
+    id: when
+    attributes:
+      label: Meeting
+      placeholder: Week 9, in class studio
+    validations:
+      required: true
+  - type: input
+    id: attended
+    attributes:
+      label: Attended
+    validations:
+      required: true
+  - type: input
+    id: led_by
+    attributes:
+      label: Led by
+  - type: textarea
+    id: decided
+    attributes:
+      label: Decided
+      description: One decision per line. Also add each one to the decision log.
+  - type: textarea
+    id: tasks
+    attributes:
+      label: Tasks
+      description: One task per line, written as Who | Task | By
+      placeholder: Maya L. | Find three public posts | Wednesday

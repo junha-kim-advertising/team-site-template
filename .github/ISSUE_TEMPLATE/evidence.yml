@@ -1,0 +1,35 @@
+name: Evidence library entry
+description: Add a source a team member examined personally.
+title: "[Evidence] "
+body:
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: What it is, for example the 40 most recent app store reviews.
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Link
+      placeholder: https://
+  - type: input
+    id: examined
+    attributes:
+      label: Date examined
+      placeholder: Week 5
+    validations:
+      required: true
+  - type: textarea
+    id: shows
+    attributes:
+      label: What it shows
+      description: What the source shows, not what you hoped it would show.
+    validations:
+      required: true
+  - type: input
+    id: supports
+    attributes:
+      label: Supports
+      description: Which decision or field it supports, for example Target (D3).

@@ -1,0 +1,14 @@
+name: My name on this site
+description: Choose the name your team site shows next to your comments and changes.
+title: "[My name] "
+body:
+  - type: markdown
+    attributes:
+      value: Use the name you go by in class, for example Maya L. You can change it any time by filling in this form again.
+  - type: input
+    id: display_name
+    attributes:
+      label: Name to show
+      placeholder: Maya L.
+    validations:
+      required: true

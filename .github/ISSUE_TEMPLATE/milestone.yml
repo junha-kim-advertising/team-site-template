@@ -1,0 +1,65 @@
+name: Weekly milestone
+description: Fill in or replace the page for one weekly milestone.
+title: "[Milestone] "
+body:
+  - type: input
+    id: week
+    attributes:
+      label: Week number
+      placeholder: "9"
+    validations:
+      required: true
+  - type: input
+    id: title
+    attributes:
+      label: Milestone title
+      placeholder: Endorser and message decision
+    validations:
+      required: true
+  - type: input
+    id: lead
+    attributes:
+      label: Lead
+    validations:
+      required: true
+  - type: input
+    id: deliverable
+    attributes:
+      label: Deliverable
+  - type: dropdown
+    id: mode
+    attributes:
+      label: AI mode
+      options:
+        - Not used
+        - Author then critique
+        - Thought partner
+    validations:
+      required: true
+  - type: textarea
+    id: produced
+    attributes:
+      label: What we produced
+      description: Write the deliverable here. Drag images into this box to include them.
+    validations:
+      required: true
+  - type: textarea
+    id: pivot
+    attributes:
+      label: Pivot line
+      description: Did anything change your thinking this week? If so, what caused it?
+  - type: textarea
+    id: decisions
+    attributes:
+      label: Decisions made this week
+      description: One per line. Also add each one to the decision log.
+  - type: textarea
+    id: questions
+    attributes:
+      label: Open questions
+      description: One per line.
+  - type: textarea
+    id: ai_rows
+    attributes:
+      label: AI use log for this milestone
+      description: One row per line, written as Tool | What we asked for | What we kept | What we rejected, and why

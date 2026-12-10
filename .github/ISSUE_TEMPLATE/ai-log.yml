@@ -1,0 +1,48 @@
+name: AI use log entry
+description: Add one row for one artifact and one tool, including artifacts where no AI was used.
+title: "[AI log] "
+body:
+  - type: input
+    id: artifact
+    attributes:
+      label: Artifact
+      placeholder: Studio executions
+    validations:
+      required: true
+  - type: input
+    id: week
+    attributes:
+      label: Week
+      placeholder: "8"
+    validations:
+      required: true
+  - type: input
+    id: tool
+    attributes:
+      label: Tool
+      placeholder: Image generator, or None
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options:
+        - Not used
+        - Author then critique
+        - Thought partner
+    validations:
+      required: true
+  - type: textarea
+    id: asked
+    attributes:
+      label: What we asked for
+  - type: textarea
+    id: kept
+    attributes:
+      label: What we kept
+  - type: textarea
+    id: rejected
+    attributes:
+      label: What we rejected, and why
+      description: Required whenever a tool was used.

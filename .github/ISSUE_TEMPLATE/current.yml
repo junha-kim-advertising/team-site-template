@@ -1,0 +1,41 @@
+name: Update a current decision
+description: Change one of the six current decisions on the Home page.
+title: "[Current decision] "
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Decision
+      options:
+        - Strategic problem
+        - Target
+        - Positioning
+        - Proposition
+        - Big idea
+        - Objective
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: Current version
+      description: One sentence.
+    validations:
+      required: true
+  - type: dropdown
+    id: status
+    attributes:
+      label: Status
+      options:
+        - Draft
+        - Agreed
+        - Locked
+    validations:
+      required: true
+  - type: input
+    id: week
+    attributes:
+      label: Last changed
+      placeholder: Week 7
+    validations:
+      required: true

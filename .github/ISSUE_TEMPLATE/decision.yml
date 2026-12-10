@@ -1,0 +1,68 @@
+name: Decision log entry
+description: Add a decision, or update one that is already in the log.
+title: "[Decision] "
+body:
+  - type: input
+    id: decision_id
+    attributes:
+      label: Decision ID to update
+      description: Leave empty to add a new decision. To change an existing one, enter its ID, for example D3.
+  - type: input
+    id: week
+    attributes:
+      label: Week
+      placeholder: "7"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Strategic problem
+        - Target
+        - Positioning
+        - Proposition
+        - Big idea
+        - Objective
+        - Endorser
+        - Channel plan
+        - Measurement
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: before
+    attributes:
+      label: What we thought before
+    validations:
+      required: true
+  - type: textarea
+    id: changed
+    attributes:
+      label: What changed it
+      description: Name the evidence, case, question, or feedback that changed your mind.
+    validations:
+      required: true
+  - type: textarea
+    id: chose
+    attributes:
+      label: What we chose
+    validations:
+      required: true
+  - type: textarea
+    id: cost
+    attributes:
+      label: What it cost
+  - type: dropdown
+    id: status
+    attributes:
+      label: Status
+      options:
+        - Proposed
+        - Agreed
+        - Draft
+        - Locked
+        - Revisited
+    validations:
+      required: true
