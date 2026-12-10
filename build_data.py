@@ -20,9 +20,9 @@ REPO = os.environ.get('REPO', '')
 TOKEN = os.environ.get('GITHUB_TOKEN', '')
 SITE = '_site'
 SKIP = {'.git', '.github', SITE, 'node_modules', '__pycache__'}
-SYSTEM_FILES = {'index.html', 'present.html', 'app.js', 'style.css', 'marked.umd.js', 'purify.min.js', 'course.json'}
+SYSTEM_FILES = {'index.html', 'present.html', 'app.js', 'github.js', 'editor.js', 'style.css', 'marked.umd.js', 'purify.min.js', 'course.json', 'milestone-template.md'}
 CONTENT_TYPES = ('.md', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.pdf')
-FORM_PREFIXES = ('[My name]', '[Decision]', '[Evidence]', '[AI log]', '[Meeting]', '[Current decision]', '[Milestone]')
+FORM_PREFIXES = ('[My name]', '[Name]', '[Decision]', '[Evidence]', '[AI log]', '[Meeting]', '[Current decision]', '[Milestone]')
 ANCHOR = re.compile(r'<!--\s*anchor:\s*([^\s>]+)\s*-->')
 
 
@@ -88,13 +88,13 @@ def build_comments():
         return allowed is None or login.lower() in allowed
 
     everything = [i for i in api_get_all('/issues?state=all') if 'pull_request' not in i and ok(i.get('user'))]
-    issues = [i for i in everything if not i['title'].startswith(FORM_PREFIXES)]
+    issues = [i for i in everything if not i['title'].startswith(FORM_PREFIXES) and '<!-- deleted -->' not in (i.get('body') or '')]
     form_numbers = {i['number'] for i in everything if i['title'].startswith(FORM_PREFIXES)}
 
     # Chosen names come from each person's own My name form, newest form wins.
     names = {}
     for issue in sorted(everything, key=lambda i: i['created_at']):
-        if issue['title'].startswith('[My name]'):
+        if issue['title'].startswith(('[My name]', '[Name]')):
             match = re.search(r'### Name to show\s*\n+(.+)', issue.get('body') or '')
             if match and match.group(1).strip() and match.group(1).strip() != '_No response_':
                 names[issue['user']['login']] = match.group(1).strip()[:60]
@@ -106,6 +106,7 @@ def build_comments():
         if number in form_numbers:
             continue
         replies.setdefault(number, []).append({
+            'id': comment['id'],
             'author': comment['user']['login'],
             'created': comment['created_at'],
             'edited': comment['updated_at'] != comment['created_at'],
