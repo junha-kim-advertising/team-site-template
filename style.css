@@ -211,3 +211,9 @@ nav a.is-closed .nav-label { color: #8b949e; }
 .tool-locked { color: var(--muted); font-weight: 600; padding: 5px 4px; }
 .small { font-size: 13px; }
 .person { border-bottom: 1px dotted var(--muted); }
+
+/* Form buttons and row update links */
+.tool-link.tool-form { background: #cc0033; color: #fff; border-color: #cc0033; }
+.tool-link.tool-form:hover { background: #a3002a; color: #fff; }
+.row-edit { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.home-panels { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }

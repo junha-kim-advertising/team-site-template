@@ -6,6 +6,8 @@ Run by .github/workflows/deploy.yml. It copies the site files, then writes:
   history.json   every saved change with who made it, plus frozen copies and file list
 Only threads and replies written by team members or the instructor are published,
 so comments from strangers on this public repository never appear on the site.
+Only page text, data, images, and PDFs are published, plus the fixed site files, so a file a
+student adds can never run code on the site.
 """
 import json
 import os
@@ -17,7 +19,10 @@ import urllib.request
 REPO = os.environ.get('REPO', '')
 TOKEN = os.environ.get('GITHUB_TOKEN', '')
 SITE = '_site'
-SKIP = {'.git', '.github', SITE, 'build_data.py', 'CODEOWNERS'}
+SKIP = {'.git', '.github', SITE, 'node_modules', '__pycache__'}
+SYSTEM_FILES = {'index.html', 'present.html', 'app.js', 'style.css', 'marked.umd.js', 'purify.min.js', 'course.json'}
+CONTENT_TYPES = ('.md', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.pdf')
+FORM_PREFIXES = ('[My name]', '[Decision]', '[Evidence]', '[AI log]', '[Meeting]', '[Current decision]', '[Milestone]')
 ANCHOR = re.compile(r'<!--\s*anchor:\s*([^\s>]+)\s*-->')
 
 
@@ -48,15 +53,15 @@ def copy_site():
     if os.path.exists(SITE):
         shutil.rmtree(SITE)
     os.makedirs(SITE)
-    for name in os.listdir('.'):
-        if name in SKIP or name.startswith('.'):
-            continue
-        source = os.path.join('.', name)
-        target = os.path.join(SITE, name)
-        if os.path.isdir(source):
-            shutil.copytree(source, target)
-        else:
-            shutil.copy2(source, target)
+    for root, dirs, files in os.walk('.'):
+        dirs[:] = [d for d in dirs if d not in SKIP and not d.startswith('.')]
+        for name in files:
+            path = os.path.normpath(os.path.join(root, name))
+            top_level = os.path.dirname(path) == ''
+            if (top_level and name in SYSTEM_FILES) or name.lower().endswith(CONTENT_TYPES):
+                target = os.path.join(SITE, path)
+                os.makedirs(os.path.dirname(target) or SITE, exist_ok=True)
+                shutil.copy2(path, target)
 
 
 def allowed_authors():
@@ -82,12 +87,24 @@ def build_comments():
         login = (user or {}).get('login', '')
         return allowed is None or login.lower() in allowed
 
-    issues = [i for i in api_get_all('/issues?state=all') if 'pull_request' not in i and ok(i.get('user'))]
+    everything = [i for i in api_get_all('/issues?state=all') if 'pull_request' not in i and ok(i.get('user'))]
+    issues = [i for i in everything if not i['title'].startswith(FORM_PREFIXES)]
+    form_numbers = {i['number'] for i in everything if i['title'].startswith(FORM_PREFIXES)}
+
+    # Chosen names come from each person's own My name form, newest form wins.
+    names = {}
+    for issue in sorted(everything, key=lambda i: i['created_at']):
+        if issue['title'].startswith('[My name]'):
+            match = re.search(r'### Name to show\s*\n+(.+)', issue.get('body') or '')
+            if match and match.group(1).strip() and match.group(1).strip() != '_No response_':
+                names[issue['user']['login']] = match.group(1).strip()[:60]
     replies = {}
     for comment in api_get_all('/issues/comments'):
         if not ok(comment.get('user')):
             continue
         number = int(comment['issue_url'].rstrip('/').split('/')[-1])
+        if number in form_numbers:
+            continue
         replies.setdefault(number, []).append({
             'author': comment['user']['login'],
             'created': comment['created_at'],
@@ -113,7 +130,7 @@ def build_comments():
             'comments': sorted(replies.get(issue['number'], []), key=lambda c: c['created']),
         })
     threads.sort(key=lambda t: t['updated'], reverse=True)
-    return {'threads': threads}
+    return {'threads': threads, 'names': names}
 
 
 def build_history():
@@ -152,7 +169,7 @@ def main():
         comments = build_comments()
     except Exception as error:
         print('Could not read comment threads:', error)
-        comments = {'threads': []}
+        comments = {'threads': [], 'names': {}}
     history = build_history()
     with open(os.path.join(SITE, 'comments.json'), 'w', encoding='utf-8') as handle:
         json.dump(comments, handle, indent=1)

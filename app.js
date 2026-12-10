@@ -33,6 +33,7 @@
   const state = {
     course: null,
     threads: [],
+    names: {},
     history: { commits: [], tags: [], files: [] },
     lastSeen: 0,
     pageId: 'home',
@@ -117,6 +118,33 @@
   function editUrl(file) { return repoUrl() + '/edit/main/' + file; }
   function historyUrl(file) { return repoUrl() + '/commits/main/' + file; }
 
+  // Forms are GitHub issue forms stored in .github/ISSUE_TEMPLATE. A form fills the page for the team.
+  const PAGE_FORMS = {
+    home: [{ form: 'current.yml', label: 'Update a current decision' }],
+    decisions: [{ form: 'decision.yml', label: 'Add a decision' }],
+    evidence: [{ form: 'evidence.yml', label: 'Add evidence' }],
+    'ai-log': [{ form: 'ai-log.yml', label: 'Add an AI log entry' }],
+    meetings: [{ form: 'meeting.yml', label: 'Add meeting notes' }]
+  };
+
+  function formUrl(form, prefill) {
+    let url = repoUrl() + '/issues/new?template=' + encodeURIComponent(form);
+    Object.keys(prefill || {}).forEach(function (key) {
+      if (prefill[key]) url += '&' + encodeURIComponent(key) + '=' + encodeURIComponent(prefill[key]);
+    });
+    return url;
+  }
+
+  function formsFor(pageId, file) {
+    if (PAGE_FORMS[pageId]) return PAGE_FORMS[pageId].map(function (f) { return { url: formUrl(f.form), label: f.label }; });
+    const week = pageId.match(/^week(\d+)$/);
+    if (week) {
+      const task = taskForFile(file);
+      return [{ url: formUrl('milestone.yml', { week: String(Number(week[1])), title: task ? task.title.replace(/^Week \d+\.?\s*/, '') : '' }), label: 'Fill in this milestone with a form' }];
+    }
+    return [];
+  }
+
   function instructor() {
     return (state.course && state.course.course && state.course.course.instructor) || { username: '', display: 'Instructor' };
   }
@@ -130,6 +158,8 @@
     const lower = username.toLowerCase();
     const inst = instructor();
     if (inst.username && inst.username.toLowerCase() === lower) return inst.display || username;
+    const chosen = Object.keys(state.names).find(function (k) { return k.toLowerCase() === lower; });
+    if (chosen && state.names[chosen]) return state.names[chosen];
     const member = members().find(function (m) { return m.username && m.username.toLowerCase() === lower; });
     return member && member.display ? member.display : username;
   }
@@ -375,15 +405,40 @@
   function fileTools(pageId, file, editable) {
     let html = '';
     if (editable) {
-      html += '<a class="tool-link" href="' + editUrl(file) + '" target="_blank" rel="noopener">Edit this page</a>';
+      formsFor(pageId, file).forEach(function (f) {
+        html += '<a class="tool-link tool-form" href="' + f.url + '" target="_blank" rel="noopener">' + escapeHtml(f.label) + '</a>';
+      });
+      html += '<a class="tool-link" href="' + editUrl(file) + '" target="_blank" rel="noopener">Edit the page text directly</a>';
     } else {
       html += '<span class="tool-locked">' + lockIcon() + ' Editing is locked</span>';
     }
     html += '<a class="tool-link" href="' + historyUrl(file) + '" target="_blank" rel="noopener">See who changed this page</a>';
     html += '<a class="tool-link" href="' + newThreadUrl(pageId + '#' + pageId, 'Whole page', '') + '" target="_blank" rel="noopener">Comment on the whole page</a>';
     html += '<span class="tool-note">Select any text on the page to comment on that exact passage.' +
-      (editable ? ' After editing, click Propose changes and then Create pull request. Your change appears on the site in about a minute.' : '') + '</span>';
+      (editable ? ' Fill in a form and click Create. The page updates in about a minute, and you get a reply on the form.' : '') + '</span>';
     setTools(html);
+  }
+
+  // Adds an Update link to each row of the decision log, so a decision can be changed through the form.
+  function addDecisionLinks() {
+    contentEl.querySelectorAll('table').forEach(function (table) {
+      const headers = Array.prototype.map.call(table.querySelectorAll('thead th'), function (th) { return th.textContent.trim().toLowerCase(); });
+      if (headers[0] !== 'id' || headers.indexOf('what we chose') === -1) return;
+      table.querySelectorAll('tbody tr').forEach(function (row) {
+        const cells = row.children;
+        const id = cells[0].textContent.trim();
+        if (!/^D\d+$/.test(id)) return;
+        const value = function (name) { const i = headers.indexOf(name); return i >= 0 && cells[i] ? cells[i].innerText.trim() : ''; };
+        const link = document.createElement('a');
+        link.className = 'row-edit';
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = 'Update';
+        link.href = formUrl('decision.yml', { decision_id: id, week: value('week'), before: value('what we thought before'), changed: value('what changed it'), chose: value('what we chose'), cost: value('what it cost') });
+        cells[0].appendChild(document.createElement('br'));
+        cells[0].appendChild(link);
+      });
+    });
   }
 
   function statusBanner(status, task) {
@@ -479,6 +534,7 @@
         if (pageId === 'home') prefix += homePanel();
         contentEl.innerHTML = prefix + renderMarkdown(text);
         enhance(contentEl);
+        if (pageId === 'decisions' && editable) addDecisionLinks();
         contentEl.dataset.commentable = '1';
         attachCommentBars(pageId);
         document.title = pageTitleFor(pageId) + ' | ' + ((state.course && state.course.team && state.course.team.name) || 'Team site');
@@ -501,8 +557,9 @@
         const startUrl = repoUrl() + '/new/main?filename=' + encodeURIComponent(file) + '&value=' + encodeURIComponent(filled);
         contentEl.innerHTML = '<h1>' + escapeHtml(title) + '</h1>' + statusBanner(sectionStatus(sectionForPage(pageId) || 'milestones'), task) +
           '<p>This page has not been started yet.</p>' +
-          (editable ? '<p><a class="button primary" href="' + startUrl + '" target="_blank" rel="noopener">Start this page</a></p>' +
-            '<p class="muted">GitHub opens with the milestone template filled in. Make your changes, click Propose changes, then Create pull request.</p>'
+          (editable ? '<p>' + formsFor(pageId, file).map(function (f) { return '<a class="button primary" href="' + f.url + '" target="_blank" rel="noopener">' + escapeHtml(f.label) + '</a> '; }).join('') +
+            '<a class="button" href="' + startUrl + '" target="_blank" rel="noopener">Write the page directly</a></p>' +
+            '<p class="muted">The form asks for each part of the milestone. Click Create when done, and the page appears here in about a minute.</p>'
             : '<p class="muted">It can be started once the task opens.</p>');
         delete contentEl.dataset.commentable;
         setTools('');
@@ -524,7 +581,9 @@
     });
     html += '</div><div class="panel"><h4>Comments</h4><p><a href="#feedback">' + openThreads.length + ' open</a>' +
       (newThreads.length ? ', <strong>' + newThreads.length + ' with new activity</strong>' : '') + '</p>' +
-      '<p class="muted">You get a GitHub email when a comment mentions you.</p></div></div>';
+      '<p class="muted">You get a GitHub email when a comment mentions you.</p></div>' +
+      '<div class="panel"><h4>Your name on this site</h4><p><a href="' + formUrl('name.yml') + '" target="_blank" rel="noopener">Choose the name shown for you</a></p>' +
+      '<p class="muted">Until you choose, the site shows your GitHub username.</p></div></div>';
     return html;
   }
 
@@ -629,7 +688,7 @@
       '<h2>While presenting</h2><ul><li>Arrow keys move between slides.</li><li>F switches to full screen. Esc leaves it.</li>' +
       '<li>S opens speaker notes in a second window. Use notes for timing cues only, since the course allows no script.</li></ul>' +
       '<h2>How slides are written</h2><p>Each slide is a short block of text in <code>deck.md</code>. A line with three dashes starts a new slide. ' +
-      'Upload images to the repository and link them by file name.</p>';
+      'Upload images to the repository and link them by file name. Speaker notes go under a line that starts with Note:.</p>';
     enhance(contentEl);
     contentEl.dataset.commentable = '1';
     attachCommentBars('pitch');
@@ -669,6 +728,7 @@
     ]).then(function (results) {
       state.course = results[0] || {};
       state.threads = (results[1] && results[1].threads) || [];
+      state.names = (results[1] && results[1].names) || {};
       state.history = results[2] || { commits: [], tags: [], files: [] };
       buildNav();
       setupSelectionComments();

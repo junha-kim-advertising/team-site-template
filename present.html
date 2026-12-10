@@ -16,32 +16,41 @@
     .reveal table { font-size: 0.62em; margin: 0 auto; }
     .reveal table th { background: #f6f8fa; }
     .reveal table th, .reveal table td { border: 1px solid #d8dee4; padding: 0.4em 0.6em; }
+    .reveal img { max-height: 60vh; }
     .reveal .slide-number { font-size: 14px; }
   </style>
 </head>
 <body>
-  <div class="reveal">
-    <div class="slides">
-      <section data-markdown="deck.md"
-               data-separator="^\r?\n---\r?\n$"
-               data-separator-notes="^Note:">
-      </section>
-    </div>
-  </div>
+  <div class="reveal"><div class="slides" id="slides"></div></div>
+  <script src="marked.umd.js"></script>
+  <script src="purify.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/markdown/markdown.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
   <script>
-    var embedded = new URLSearchParams(window.location.search).get('embedded') === 'true';
-    // Load the newest deck.md every time, instead of a copy the browser saved earlier.
-    document.querySelector('[data-markdown]').setAttribute('data-markdown', 'deck.md?v=' + Date.now());
-    Reveal.initialize({
-      hash: !embedded,
-      slideNumber: true,
-      controls: true,
-      progress: true,
-      plugins: [RevealMarkdown, RevealNotes]
-    });
+    (function () {
+      var embedded = new URLSearchParams(window.location.search).get('embedded') === 'true';
+      var slidesEl = document.getElementById('slides');
+      function clean(markdown) { return DOMPurify.sanitize(marked.parse(markdown)); }
+      // Load the newest deck.md every time. Each slide is turned into safe HTML before it is shown.
+      fetch('deck.md?v=' + Date.now(), { cache: 'no-cache' })
+        .then(function (r) { return r.ok ? r.text() : '# The deck has not been started yet'; })
+        .catch(function () { return '# The deck could not be loaded'; })
+        .then(function (text) {
+          text.replace(/\r\n/g, '\n').split(/\n---\n/).forEach(function (block) {
+            var parts = block.split(/^Note:/m);
+            var section = document.createElement('section');
+            section.innerHTML = clean(parts[0]);
+            if (parts.length > 1) {
+              var aside = document.createElement('aside');
+              aside.className = 'notes';
+              aside.innerHTML = clean(parts.slice(1).join('Note:'));
+              section.appendChild(aside);
+            }
+            slidesEl.appendChild(section);
+          });
+          Reveal.initialize({ hash: !embedded, slideNumber: true, controls: true, progress: true, plugins: [RevealNotes] });
+        });
+    })();
   </script>
 </body>
 </html>

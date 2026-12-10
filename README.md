@@ -2,15 +2,25 @@
 
 This repository holds your team's agency project site. The site address is listed on the right side of this page under About.
 
-## How to edit a page
+## First time
 
-1. Open your team site and go to the page.
-2. Click **Edit this page** at the bottom. GitHub opens the page in its editor.
-3. Make your change. Click **Preview** to check it.
-4. Click **Commit changes**, then **Propose changes**, then **Create pull request**.
-5. Your change is saved and appears on the site in about a minute.
+1. Accept the email invitation from GitHub to join rbs-advertising. If you have no GitHub account, the invitation lets you create one with your Rutgers email.
+2. Open your team site and click **Choose the name shown for you** on the Home page. Until you do, the site shows your GitHub username.
 
-If a page is locked, the site shows a lock and there is no Edit button. A change to a locked page waits for the instructor.
+## How to add or change content
+
+Each page has a red button for its form, for example **Add a decision** or **Fill in this milestone with a form**.
+
+1. Click the button. GitHub opens a form.
+2. Fill in the fields. To add an image, drag it into a text box.
+3. Click **Create**.
+4. The page updates in about a minute. You get a reply on the form when it is saved.
+
+To change a decision that is already in the log, click **Update** under its ID. The form opens with the current text filled in.
+
+You can also click **Edit the page text directly** to change any wording. Click **Commit changes**, then **Propose changes**, then **Create pull request**.
+
+If a page is locked, the site shows a lock and the buttons are hidden. A change to a locked page waits for the instructor.
 
 ## How to comment
 
@@ -18,10 +28,6 @@ If a page is locked, the site shows a lock and there is no Edit button. A change
 - GitHub opens a new thread with the right place already filled in. Write your comment and click **Create**.
 - Everyone on the team and the instructor are mentioned, so they get a GitHub email.
 - To reply, open the thread from the site and comment on GitHub.
-
-## Names
-
-Write people as @username in tables. The site shows the name each person chose.
 
 ## Rules
 
