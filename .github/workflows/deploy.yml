@@ -26,25 +26,40 @@ jobs:
   build:
     if: github.event.repository.is_template != true
     runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 0
+      - name: Check that the course sync has set up this team
+        id: check
+        run: |
+          if grep -q '"repo": "team-site-template"' course.json; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "This site has not been set up by the course sync yet, so nothing is published."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Collect comments and change history
+        if: steps.check.outputs.skip != 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
           git fetch --tags --force
           python3 build_data.py
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - if: steps.check.outputs.skip != 'true'
+        uses: actions/configure-pages@v5
+      - if: steps.check.outputs.skip != 'true'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: _site
 
   deploy:
     needs: build
+    if: needs.build.outputs.skip != 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

@@ -1,10 +1,11 @@
 name: Save student changes
 
-# Students edit pages in the browser, which opens a pull request. This job merges it right away
+# Students edit pages in the browser, which opens a pull request from a branch of this repository.
+# This job merges it right away
 # when every changed file is open. If any file is locked, GitHub refuses the merge, and the
 # pull request waits for the instructor with a short note to the student.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
 
 permissions:
