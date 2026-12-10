@@ -1,0 +1,39 @@
+name: Save student changes
+
+# Students edit pages in the browser, which opens a pull request. This job merges it right away
+# when every changed file is open. If any file is locked, GitHub refuses the merge, and the
+# pull request waits for the instructor with a short note to the student.
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  merge:
+    if: github.event.repository.is_template != true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge when the change touches only open pages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          ACTION: ${{ github.event.action }}
+        run: |
+          merged=no
+          for attempt in 1 2 3 4; do
+            sleep 6
+            if gh pr merge "$PR" --repo "$REPO" --squash --delete-branch; then
+              merged=yes
+              break
+            fi
+          done
+          if [ "$merged" = yes ]; then
+            gh workflow run deploy.yml --repo "$REPO" --ref main
+          elif [ "$ACTION" = opened ] || [ "$ACTION" = reopened ]; then
+            gh pr comment "$PR" --repo "$REPO" --body "This change touches a page that is locked right now, so it was not saved to the site. It will wait here until the instructor reviews it. If you think the page should be open, ask the instructor."
+          fi
