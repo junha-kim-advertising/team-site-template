@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Team site</title>
+  <link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-course" id="course-title">Agency Project</div>
+        <div class="brand-team" id="team-name">Team site</div>
+        <div class="brand-meta" id="team-meta"></div>
+      </div>
+      <nav id="nav" aria-label="Site sections"></nav>
+    </aside>
+    <main>
+      <article id="content" class="content"><p class="muted">Loading...</p></article>
+      <footer id="page-tools" class="page-tools"></footer>
+    </main>
+  </div>
+  <button type="button" id="selection-comment" class="selection-comment" hidden>Comment on selected text</button>
+  <script src="marked.umd.js"></script>
+  <script src="purify.min.js"></script>
+  <script src="app.js?v=1"></script>
+</body>
+</html>

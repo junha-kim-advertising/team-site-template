@@ -1,0 +1,14 @@
+# Locked files. The course admin sync rewrites this file. Do not edit it by hand.
+# A file listed here can change only with the instructor's approval.
+/CODEOWNERS @junha-kim-marketing
+/.github/ @junha-kim-marketing
+/course.json @junha-kim-marketing
+/build_data.py @junha-kim-marketing
+/index.html @junha-kim-marketing
+/app.js @junha-kim-marketing
+/style.css @junha-kim-marketing
+/present.html @junha-kim-marketing
+/marked.umd.js @junha-kim-marketing
+/purify.min.js @junha-kim-marketing
+/milestone-template.md @junha-kim-marketing
+/README.md @junha-kim-marketing

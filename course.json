@@ -1,0 +1,23 @@
+{
+  "generated": "",
+  "course": {
+    "title": "Introduction to Advertising",
+    "org": "rbs-advertising",
+    "timezone": "America/New_York",
+    "instructor": { "username": "junha-kim-marketing", "display": "Prof. Kim" }
+  },
+  "team": { "repo": "team-site-template", "name": "Team site template", "brand": "", "semester": "", "campus": "" },
+  "members": [],
+  "sections": [
+    { "id": "home", "title": "Home", "status": "open" },
+    { "id": "decisions", "title": "Decision log", "status": "open" },
+    { "id": "brief", "title": "Creative brief", "status": "open" },
+    { "id": "milestones", "title": "Weekly milestones", "status": "open" },
+    { "id": "evidence", "title": "Evidence library", "status": "open" },
+    { "id": "ai-log", "title": "AI use log", "status": "open" },
+    { "id": "meetings", "title": "Meeting log", "status": "open" },
+    { "id": "feedback", "title": "Feedback", "status": "open" },
+    { "id": "pitch", "title": "Pitch room", "status": "open" }
+  ],
+  "tasks": []
+}

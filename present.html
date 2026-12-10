@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pitch deck</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/white.css">
+  <style>
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #fff; }
+    .reveal { width: 100%; height: 100%; }
+    .reveal h1, .reveal h2, .reveal h3 { text-transform: none; color: #1f2328; }
+    .reveal h1 { font-size: 2.2em; }
+    .reveal h2 { font-size: 1.5em; border-bottom: 4px solid #cc0033; display: inline-block; padding-bottom: 6px; }
+    .reveal p, .reveal li { font-size: 0.85em; line-height: 1.4; }
+    .reveal table { font-size: 0.62em; margin: 0 auto; }
+    .reveal table th { background: #f6f8fa; }
+    .reveal table th, .reveal table td { border: 1px solid #d8dee4; padding: 0.4em 0.6em; }
+    .reveal .slide-number { font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="reveal">
+    <div class="slides">
+      <section data-markdown="deck.md"
+               data-separator="^\r?\n---\r?\n$"
+               data-separator-notes="^Note:">
+      </section>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/markdown/markdown.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
+  <script>
+    var embedded = new URLSearchParams(window.location.search).get('embedded') === 'true';
+    // Load the newest deck.md every time, instead of a copy the browser saved earlier.
+    document.querySelector('[data-markdown]').setAttribute('data-markdown', 'deck.md?v=' + Date.now());
+    Reveal.initialize({
+      hash: !embedded,
+      slideNumber: true,
+      controls: true,
+      progress: true,
+      plugins: [RevealMarkdown, RevealNotes]
+    });
+  </script>
+</body>
+</html>
