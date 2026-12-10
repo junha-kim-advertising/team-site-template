@@ -15,7 +15,8 @@ permissions:
 
 jobs:
   merge:
-    if: github.event.repository.is_template != true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.draft == false
+    # Changes saved on the team site (branches named site/...) are merged by the site itself.
+    if: github.event.repository.is_template != true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.draft == false && !startsWith(github.event.pull_request.head.ref, 'site/')
     runs-on: ubuntu-latest
     steps:
       - name: Merge when the change touches only open pages
