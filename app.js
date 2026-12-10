@@ -690,7 +690,7 @@
       else if (open && gh.available() && !gh.signedIn()) actions += '<button type="button" class="button primary" data-head="sign-in">Sign in to edit</button>';
       else if (!open) actions += '<span class="tool-locked">' + lockIcon() + ' Editing is locked</span>';
       if (pageId === 'pitch') actions += '<a class="button" href="present.html?v=' + Date.now() + '" target="_blank" rel="noopener">Present the deck</a>';
-      actions += '<button type="button" class="button" data-head="comment">Comment on this page</button>';
+      if (gh.available()) actions += '<button type="button" class="button" data-head="comment">Comment on this page</button>';
       actions += '<a class="button" href="#history/' + pageId + '">Page history</a>';
       setHead(crumbsFor(pageId), actions, pagerLinks(pageId));
       let prefix = statusBanner(status, task) + pendingBanner(file);
@@ -884,8 +884,9 @@
     document.title = 'Feedback';
     const filter = storageGet('feedback-filter') || 'open';
     const list = state.threads.filter(function (t) { return filter === 'all' || (filter === 'open' ? t.state !== 'closed' : t.state === 'closed'); });
-    setHead(null, '<button type="button" class="button primary" data-head="general">Start a new thread</button>', '');
-    headEl.querySelector('[data-head="general"]').addEventListener('click', function () { commentModal('general#general', 'General', ''); });
+    setHead(null, gh.available() ? '<button type="button" class="button primary" data-head="general">Start a new thread</button>' : '', '');
+    const general = headEl.querySelector('[data-head="general"]');
+    if (general) general.addEventListener('click', function () { commentModal('general#general', 'General', ''); });
     let html = '<h1>Feedback</h1><p>Every comment thread on this site, from the instructor and from the team. Reply here, and mark a thread resolved once the point is addressed.</p>' +
       '<div class="filter-row">' + ['open', 'resolved', 'all'].map(function (f) {
         return '<button type="button" class="filter' + (f === filter ? ' active' : '') + '" data-filter="' + f + '">' + f.charAt(0).toUpperCase() + f.slice(1) + '</button>';
