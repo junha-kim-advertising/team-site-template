@@ -269,6 +269,9 @@ def apply_milestone(fields, author):
     if not week:
         raise FormError('Please enter the week as a number, for example 9.')
     file_name = 'week' + week.zfill(2) + '.md'
+    if os.path.exists(file_name):
+        raise FormError('The Week ' + str(int(week)) + ' page already exists, so the form did not replace it. '
+                        'To change it, open the page on the site and click Edit the page text directly.')
     out = ['# Week ' + str(int(week)) + '. ' + fields.get('title', '').strip(), '', '| | |', '|---|---|',
            '| Lead | ' + cell(fields.get('lead')) + ' |', '| Deliverable | ' + cell(fields.get('deliverable')) + ' |',
            '| AI mode | ' + cell(fields.get('mode')) + ' |', '| Status | Submitted |', '',

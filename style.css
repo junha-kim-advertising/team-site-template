@@ -217,3 +217,5 @@ nav a.is-closed .nav-label { color: #8b949e; }
 .tool-link.tool-form:hover { background: #a3002a; color: #fff; }
 .row-edit { font-size: 12px; font-weight: 600; white-space: nowrap; }
 .home-panels { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+
+.page-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 16px; }

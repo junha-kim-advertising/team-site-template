@@ -138,7 +138,7 @@
   function formsFor(pageId, file) {
     if (PAGE_FORMS[pageId]) return PAGE_FORMS[pageId].map(function (f) { return { url: formUrl(f.form), label: f.label }; });
     const week = pageId.match(/^week(\d+)$/);
-    if (week) {
+    if (week && !fileExists(file)) {
       const task = taskForFile(file);
       return [{ url: formUrl('milestone.yml', { week: String(Number(week[1])), title: task ? task.title.replace(/^Week \d+\.?\s*/, '') : '' }), label: 'Fill in this milestone with a form' }];
     }
@@ -419,6 +419,20 @@
     setTools(html);
   }
 
+  // Puts the page's form buttons right under its title.
+  function addTopForms(pageId, file) {
+    const forms = formsFor(pageId, file);
+    const title = contentEl.querySelector('h1');
+    if (!forms.length || !title) return;
+    const bar = document.createElement('div');
+    bar.className = 'page-actions';
+    bar.innerHTML = forms.map(function (f) {
+      return '<a class="tool-link tool-form" href="' + f.url + '" target="_blank" rel="noopener">' + escapeHtml(f.label) + '</a>';
+    }).join('');
+    const after = title.nextElementSibling && title.nextElementSibling.classList.contains('comment-bar') ? title.nextElementSibling : title;
+    after.parentNode.insertBefore(bar, after.nextSibling);
+  }
+
   // Adds an Update link to each row of the decision log, so a decision can be changed through the form.
   function addDecisionLinks() {
     contentEl.querySelectorAll('table').forEach(function (table) {
@@ -535,6 +549,7 @@
         contentEl.innerHTML = prefix + renderMarkdown(text);
         enhance(contentEl);
         if (pageId === 'decisions' && editable) addDecisionLinks();
+        if (editable) addTopForms(pageId, file);
         contentEl.dataset.commentable = '1';
         attachCommentBars(pageId);
         document.title = pageTitleFor(pageId) + ' | ' + ((state.course && state.course.team && state.course.team.name) || 'Team site');
@@ -652,11 +667,18 @@
     setTools('');
   }
 
+  function isSync(commit) { return /\(sync\)$/.test(commit.message || ''); }
+
   function renderActivity() {
     document.title = 'Change history';
-    const commits = state.history.commits || [];
+    const showSync = storageGet('show-sync') === '1';
+    const all = state.history.commits || [];
+    const commits = all.filter(function (c) { return showSync || !isSync(c); });
+    const hidden = all.length - commits.length;
     let html = '<h1>Change history</h1><p>Every saved change, with who made it and when. Open a change to see exactly which lines were added or removed. ' +
-      'Nothing here can be erased, and any earlier version of a page can be restored.</p>';
+      'Nothing here can be erased, and any earlier version of a page can be restored.</p>' +
+      '<label class="muted"><input type="checkbox" id="show-sync"' + (showSync ? ' checked' : '') + '> Show changes made by the course sync (locks, tasks, site updates)' +
+      (hidden ? ', ' + hidden + ' hidden' : '') + '</label>';
     if (!commits.length) html += '<p class="muted">No changes recorded yet.</p>';
     else {
       html += '<div class="table-wrap"><table><thead><tr><th>When (Eastern)</th><th>Who</th><th>What changed</th><th>Pages</th></tr></thead><tbody>';
@@ -665,13 +687,14 @@
           const id = f.replace(/\.md$/, '');
           return '<a href="#' + escapeHtml(id) + '">' + escapeHtml(pageTitleFor(id)) + '</a>';
         }).join(', ');
-        html += '<tr><td class="nowrap">' + escapeHtml(formatDateTime(c.date)) + '</td><td>' + escapeHtml(displayName(c.login || c.name)) + '</td>' +
+        html += '<tr><td class="nowrap">' + escapeHtml(formatDateTime(c.date)) + '</td><td>' + escapeHtml(isSync(c) ? 'Course sync' : displayName(c.login || c.name)) + '</td>' +
           '<td><a href="' + repoUrl() + '/commit/' + escapeHtml(c.sha) + '" target="_blank" rel="noopener">' + escapeHtml(c.message) + '</a></td><td>' + pages + '</td></tr>';
       });
       html += '</tbody></table></div>';
     }
     contentEl.innerHTML = html;
     delete contentEl.dataset.commentable;
+    document.getElementById('show-sync').addEventListener('change', function (e) { storageSet('show-sync', e.target.checked ? '1' : '0'); renderActivity(); });
     setTools('<a class="tool-link" href="' + repoUrl() + '/commits/main" target="_blank" rel="noopener">Full history on GitHub</a>');
   }
 
