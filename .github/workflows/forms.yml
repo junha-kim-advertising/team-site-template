@@ -1,0 +1,34 @@
+name: Save form
+
+# When a team member submits one of the forms (Decision, Evidence, AI log, Meeting, Current decision,
+# Milestone, My name), this saves it to the right page in that person's name and replies on the form.
+# Locked pages still need the instructor's approval, the same as a direct edit.
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+
+jobs:
+  save:
+    if: >-
+      github.event.repository.is_template != true &&
+      (startsWith(github.event.issue.title, '[My name]') || startsWith(github.event.issue.title, '[Decision]') ||
+       startsWith(github.event.issue.title, '[Evidence]') || startsWith(github.event.issue.title, '[AI log]') ||
+       startsWith(github.event.issue.title, '[Meeting]') || startsWith(github.event.issue.title, '[Current decision]') ||
+       startsWith(github.event.issue.title, '[Milestone]'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Save the form to the site
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: python3 apply_form.py
