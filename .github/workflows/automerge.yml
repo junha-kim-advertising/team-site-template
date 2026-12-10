@@ -1,8 +1,7 @@
 name: Save student changes
 
 # Students edit pages in the browser, which opens a pull request from a branch of this repository.
-# This job merges it right away
-# when every changed file is open. If any file is locked, GitHub refuses the merge, and the
+# This job merges it right away when every changed file is open. If any file is locked, GitHub refuses the merge, and the
 # pull request waits for the instructor with a short note to the student.
 on:
   pull_request:
@@ -11,6 +10,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  issues: write
   actions: write
 
 jobs:
@@ -24,6 +24,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
           ACTION: ${{ github.event.action }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           merged=no
           for attempt in 1 2 3 4; do
@@ -35,6 +36,12 @@ jobs:
           done
           if [ "$merged" = yes ]; then
             gh workflow run deploy.yml --repo "$REPO" --ref main
+            # A change saved from a form: reply on the form and close it.
+            if [[ "$HEAD_REF" =~ ^form-([0-9]+)$ ]]; then
+              form="${BASH_REMATCH[1]}"
+              gh issue comment "$form" --repo "$REPO" --body "Saved. The site shows it in about a minute." || true
+              gh issue close "$form" --repo "$REPO" --reason completed || true
+            fi
           elif [ "$ACTION" = opened ] || [ "$ACTION" = reopened ]; then
             gh pr comment "$PR" --repo "$REPO" --body "This change touches a page that is locked right now, so it was not saved to the site. It will wait here until the instructor reviews it. If you think the page should be open, ask the instructor."
           fi
