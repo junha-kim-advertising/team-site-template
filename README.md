@@ -4,7 +4,7 @@ This repository stores your team's agency project site. You do not need to work 
 
 ## First time
 
-1. Accept the email invitation from GitHub to join rbs-advertising. If you have no GitHub account, the invitation lets you create one with your Rutgers email.
+1. Accept the email invitation from GitHub to join the course organization. If you have no GitHub account, the invitation lets you create one with your school email.
 2. Open your team site and click **Sign in to edit and comment**. Approve the app once.
 3. Click **Change my name** under your name to choose how the site shows you.
 

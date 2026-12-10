@@ -32,6 +32,10 @@
       var slidesEl = document.getElementById('slides');
       function clean(markdown) { return DOMPurify.sanitize(marked.parse(markdown)); }
       // Load the newest deck.md every time. Each slide is turned into safe HTML before it is shown.
+      fetch('course.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (c) {
+        const color = c && c.course && c.course.accent_color;
+        if (/^#[0-9a-f]{6}$/i.test(color || '')) document.head.insertAdjacentHTML('beforeend', '<style>.reveal h2 { border-bottom-color: ' + color + '; }</style>');
+      }).catch(function () { /* default color */ });
       fetch('deck.md?v=' + Date.now(), { cache: 'no-cache' })
         .then(function (r) { return r.ok ? r.text() : '# The deck has not been started yet'; })
         .catch(function () { return '# The deck could not be loaded'; })

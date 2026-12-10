@@ -21,7 +21,7 @@
     { id: 'activity', title: 'Change history' }
   ];
   const STATUS_WORDS = ['Locked', 'Agreed', 'Draft', 'Proposed', 'Open', 'Done', 'Checked', 'Submitted', 'In progress', 'Not started', 'Revisited', 'Kept', 'Revised', 'Killed'];
-  const TASK_LABELS = { upcoming: 'Upcoming', open: 'Open', past_due: 'Past due', closed: 'Closed' };
+  const TASK_LABELS = { upcoming: 'Upcoming', open: 'Open', past_due: 'Late work accepted', closed: 'Closed' };
   const FORM_PREFIXES = ['[My name]', '[Name]', '[Decision]', '[Evidence]', '[AI log]', '[Meeting]', '[Current decision]', '[Milestone]'];
   const META = '<!-- site-comment -->';
 
@@ -68,6 +68,16 @@
   function formatDateTime(iso) {
     if (!iso) return '';
     return new Date(iso).toLocaleString('en-US', { timeZone: timeZone(), month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  }
+  function zoneLabel() {
+    return { 'America/New_York': 'Eastern', 'America/Chicago': 'Central', 'America/Denver': 'Mountain', 'America/Phoenix': 'Arizona', 'America/Los_Angeles': 'Pacific' }[timeZone()] || timeZone();
+  }
+  function applyColor() {
+    const color = state.course && state.course.course && state.course.course.accent_color;
+    if (!/^#[0-9a-f]{6}$/i.test(color || '')) return;
+    const dark = '#' + [1, 3, 5].map(function (i) { return Math.round(parseInt(color.substr(i, 2), 16) * 0.8).toString(16).padStart(2, '0'); }).join('');
+    document.documentElement.style.setProperty('--accent', color);
+    document.documentElement.style.setProperty('--accent-dark', dark);
   }
   function describeLocal(value) {
     if (!value) return '';
@@ -183,6 +193,26 @@
     return m ? String(Number(m[1])) : '';
   }
   window.Site.app = { nameOf: nameOf, currentWeek: currentWeek };
+
+  // On time or late: compares each student change to the task page with the deadline.
+  function submission(task) {
+    const due = task && task.due_at ? Date.parse(task.due_at) : null;
+    if (!due) return null;
+    const inst = String(instructor().username || '').toLowerCase();
+    const commits = (state.history.commits || []).filter(function (c) {
+      return (c.files || []).indexOf(task.file) !== -1 && !/\(sync\)$/.test(c.message || '') && String(c.login || '').toLowerCase() !== inst;
+    });
+    return {
+      due: due,
+      past: Date.now() > due,
+      before: commits.filter(function (c) { return Date.parse(c.date) <= due; }),
+      after: commits.filter(function (c) { return Date.parse(c.date) > due; })
+    };
+  }
+  function isLateCommit(c) {
+    if (/\(sync\)$/.test(c.message || '')) return false;
+    return tasks().some(function (t) { return t.due_at && (c.files || []).indexOf(t.file) !== -1 && Date.parse(c.date) > Date.parse(t.due_at); });
+  }
 
   // ---------- loading pages ----------
 
@@ -593,8 +623,22 @@
       const when = task.status === 'upcoming' ? ' It opens ' + describeLocal(task.opens) + '.' : '';
       return '<div class="banner banner-locked">' + lockIcon() + ' This task is ' + escapeHtml(label.toLowerCase()) + '.' + when + '</div>';
     }
+    if (task && task.status === 'past_due') {
+      return '<div class="banner banner-late">The deadline passed ' + describeLocal(task.due) + '. Late work is accepted until ' +
+        (task.late_until ? describeLocal(task.late_until) : 'the instructor closes the task') + '. Anything saved now is marked late.</div>';
+    }
     if (task && task.due) return '<div class="banner banner-task">Due ' + describeLocal(task.due) + '.' + (task.instructions ? ' ' + escapeHtml(task.instructions) : '') + '</div>';
     return '';
+  }
+
+  function lateBanner(task, pageId) {
+    const sub = submission(task);
+    if (!sub || !sub.past || !sub.after.length) return '';
+    const last = sub.after[0];
+    const tag = (state.history.tags || []).find(function (t) { return t.name === 'snapshot-' + task.id; });
+    return '<div class="banner banner-late"><span class="badge badge-late">Submitted late</span> Changed after the deadline. Last change ' +
+      escapeHtml(formatDateTime(last.date)) + ' by ' + escapeHtml(displayName(last.login || last.name)) + '.' +
+      (tag ? ' <a href="#' + pageId + '@' + encodeURIComponent(tag.name) + '">See the version at the deadline</a>' : '') + '</div>';
   }
 
   function pendingBanner(file) {
@@ -693,7 +737,7 @@
       if (gh.available()) actions += '<button type="button" class="button" data-head="comment">Comment on this page</button>';
       actions += '<a class="button" href="#history/' + pageId + '">Page history</a>';
       setHead(crumbsFor(pageId), actions, pagerLinks(pageId));
-      let prefix = statusBanner(status, task) + pendingBanner(file);
+      let prefix = statusBanner(status, task) + lateBanner(task, pageId) + pendingBanner(file);
       if (pageId === 'home') prefix += homePanel();
       if (pageId === 'pitch') contentEl.innerHTML = prefix + pitchBody();
       else contentEl.innerHTML = prefix + renderMarkdown(result.text);
@@ -913,10 +957,10 @@
     setHead(null, '', '');
     const tags = {};
     (state.history.tags || []).forEach(function (t) { tags[t.name] = t; });
-    let html = '<h1>Tasks and deadlines</h1><p>Times are Eastern. When a deadline passes, a frozen copy of the whole site is saved and used for grading. Edits made after a deadline stay visible in the change history with their time.</p>';
+    let html = '<h1>Tasks and deadlines</h1><p>Times are ' + escapeHtml(zoneLabel()) + '. When a deadline passes, a frozen copy of the whole site is saved and used for grading. Edits made after a deadline stay visible in the change history with their time.</p>';
     if (!tasks().length) html += '<p class="muted">No tasks have been posted yet.</p>';
     else {
-      html += '<div class="table-wrap"><table><thead><tr><th>Task</th><th>Section</th><th>Opens</th><th>Due</th><th>Status</th><th>Frozen copy</th></tr></thead><tbody>';
+      html += '<div class="table-wrap"><table><thead><tr><th>Task</th><th>Section</th><th>Opens</th><th>Due</th><th>Status</th><th>Submitted</th><th>Frozen copy</th></tr></thead><tbody>';
       tasks().forEach(function (t) {
         const page = t.file ? t.file.replace(/\.md$/, '') : '';
         const tag = tags['snapshot-' + t.id];
@@ -924,7 +968,9 @@
         html += '<tr><td>' + (page ? '<a href="#' + escapeHtml(page) + '">' + escapeHtml(t.title) + '</a>' : escapeHtml(t.title)) +
           (t.instructions ? '<div class="muted small">' + escapeHtml(t.instructions) + '</div>' : '') + '</td>' +
           '<td>' + escapeHtml(pageTitleFor(t.section)) + '</td><td>' + describeLocal(t.opens) + '</td><td>' + describeLocal(t.due) + '</td>' +
-          '<td><span class="badge badge-' + badgeClass + '">' + escapeHtml(TASK_LABELS[t.status] || t.status) + '</span></td>' +
+          '<td><span class="badge badge-' + badgeClass + '">' + escapeHtml(TASK_LABELS[t.status] || t.status) + '</span>' +
+          (t.status === 'past_due' && t.late_until ? '<div class="muted small">until ' + describeLocal(t.late_until) + '</div>' : '') + '</td>' +
+          '<td>' + submittedCell(t) + '</td>' +
           '<td>' + (tag && page ? '<a href="#' + escapeHtml(page) + '@' + encodeURIComponent(tag.name) + '">View</a>' : '<span class="muted">Not yet</span>') + '</td></tr>';
       });
       html += '</tbody></table></div>';
@@ -932,6 +978,14 @@
     contentEl.innerHTML = html;
     delete contentEl.dataset.commentable;
     toolsEl.innerHTML = '';
+  }
+
+  function submittedCell(task) {
+    const sub = submission(task);
+    if (!sub || !sub.past) return '<span class="muted">Before the deadline</span>';
+    if (sub.after.length) return '<span class="badge badge-late">Late</span><div class="muted small">' + escapeHtml(formatDateTime(sub.after[0].date)) + '</div>';
+    if (sub.before.length) return '<span class="badge badge-agreed">On time</span>';
+    return '<span class="muted">Nothing saved</span>';
   }
 
   function isSync(commit) { return /\(sync\)$/.test(commit.message || ''); }
@@ -957,7 +1011,7 @@
           return '<a href="#' + escapeHtml(id) + '">' + escapeHtml(pageTitleFor(id)) + '</a>';
         }).join(', ');
         html += '<tr><td class="nowrap">' + escapeHtml(formatDateTime(c.date)) + '</td><td>' + escapeHtml(isSync(c) ? 'Course sync' : displayName(c.login || c.name)) + '</td>' +
-          '<td><a href="#change/' + escapeHtml(c.sha) + '">' + escapeHtml(friendlyMessage(c)) + '</a></td>' + (file ? '' : '<td>' + pages + '</td>') + '</tr>';
+          '<td><a href="#change/' + escapeHtml(c.sha) + '">' + escapeHtml(friendlyMessage(c)) + '</a>' + (isLateCommit(c) ? ' <span class="badge badge-late">Late</span>' : '') + '</td>' + (file ? '' : '<td>' + pages + '</td>') + '</tr>';
       });
       html += '</tbody></table></div><p class="muted small">Changes from the last minute appear once the site finishes publishing.</p>';
     }
@@ -1085,6 +1139,7 @@
     state.lastSeen = Number(storageGet(seenKey) || 0);
     fetchJson('course.json', {}).then(function (course) {
       state.course = course || {};
+      applyColor();
       const info = repoInfo();
       gh.configure({ owner: info.owner, repo: info.repo, authUrl: (state.course.course && state.course.course.auth_url) || '' });
       return gh.handleReturn();

@@ -335,3 +335,6 @@ nav a.active-parent { color: #fff; }
   .nav-sub { display: none; }
 }
 .ed-cards > .button { justify-self: start; }
+
+.banner-late { background: #fff4e5; border: 1px solid #f5c27a; color: #7a4100; }
+.badge-late { background: #ffe1c2; color: #8a3f00; }
