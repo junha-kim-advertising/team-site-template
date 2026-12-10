@@ -331,20 +331,20 @@ def save(number, author, author_id, kind, fields):
             if status != 201:
                 link = ('https://github.com/' + REPO + '/compare/main...' + branch + '?expand=1&title=' +
                         urllib.parse.quote(summary) + '&body=' + urllib.parse.quote('Saves form #' + str(number) + '.'))
-                reply(number, 'One more step. Open ' + link + ' and click Create pull request. The site saves it after that.')
+                reply(number, 'One more step. [Open this page](' + link + ') and click **Create pull request**. The site saves your entry after that.')
                 return
             pr = created
         current = pull_state(pr['number'])
         if current.get('mergeable_state') == 'dirty':
             continue
-        if current.get('mergeable_state') == 'blocked':
-            reply(number, 'This page is locked right now, so the change was not saved yet. It is waiting for the instructor in ' + pr['html_url'] + '.')
-            return
         status, _ = api('PUT', '/pulls/' + str(pr['number']) + '/merge', {'merge_method': 'rebase'}, allow=(405, 409, 422))
         if status == 200:
             api('DELETE', '/git/refs/heads/' + branch, allow=(404, 422))
             api('POST', '/actions/workflows/deploy.yml/dispatches', {'ref': 'main'}, allow=(404, 422))
             reply(number, 'Saved. ' + summary + '. The site shows it in about a minute.', close=True)
+            return
+        if pull_state(pr['number']).get('mergeable_state') != 'dirty':
+            reply(number, 'This page is locked right now, so the change was not saved yet. It is waiting for the instructor in ' + pr['html_url'] + '.')
             return
         time.sleep(4)
     reply(number, 'This form could not be saved because the page kept changing. Please fill in the form again.', close=True)
