@@ -12,6 +12,7 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 REPO = os.environ.get('REPO', '')
@@ -328,7 +329,8 @@ def save(number, author, author_id, kind, fields):
             status, created = api('POST', '/pulls', {'title': summary, 'head': branch, 'base': 'main',
                                                      'body': 'Saved from form #' + str(number) + ' by @' + author + '.'}, allow=(403, 422))
             if status != 201:
-                link = 'https://github.com/' + REPO + '/compare/main...' + branch + '?expand=1'
+                link = ('https://github.com/' + REPO + '/compare/main...' + branch + '?expand=1&title=' +
+                        urllib.parse.quote(summary) + '&body=' + urllib.parse.quote('Saves form #' + str(number) + '.'))
                 reply(number, 'One more step. Open ' + link + ' and click Create pull request. The site saves it after that.')
                 return
             pr = created
