@@ -14,6 +14,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 import urllib.request
 
 REPO = os.environ.get('REPO', '')
@@ -62,6 +63,23 @@ def copy_site():
                 target = os.path.join(SITE, path)
                 os.makedirs(os.path.dirname(target) or SITE, exist_ok=True)
                 shutil.copy2(path, target)
+    stamp_versions()
+
+
+def stamp_versions():
+    """Gives the site's script and style links a new version on every publish, so browsers load the newest copy at once."""
+    try:
+        version = git('rev-parse', '--short', 'HEAD').strip() or str(int(time.time()))
+    except Exception:
+        version = str(int(time.time()))
+    for name in ('index.html', 'present.html'):
+        path = os.path.join(SITE, name)
+        if os.path.exists(path):
+            with open(path, encoding='utf-8') as handle:
+                text = handle.read()
+            text = re.sub(r'\.(js|css)\?v=[\w-]+', lambda m: '.' + m.group(1) + '?v=' + version, text)
+            with open(path, 'w', encoding='utf-8') as handle:
+                handle.write(text)
 
 
 def allowed_authors():
