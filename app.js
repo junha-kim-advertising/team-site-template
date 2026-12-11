@@ -731,6 +731,7 @@
       const editable = open && canWrite();
       let actions = '';
       if (editable) actions += '<button type="button" class="button primary" data-head="edit">' + (pageId === 'pitch' ? 'Edit slides' : 'Edit this page') + '</button>';
+      else if (open && !gh.available()) actions += '<span class="tool-locked">Editing turns on once sign-in is set up for this course.</span>';
       else if (open && gh.available() && !gh.signedIn()) actions += '<button type="button" class="button primary" data-head="sign-in">Sign in to edit</button>';
       else if (!open) actions += '<span class="tool-locked">' + lockIcon() + ' Editing is locked</span>';
       if (pageId === 'pitch') actions += '<a class="button" href="present.html?v=' + Date.now() + '" target="_blank" rel="noopener">Present the deck</a>';
@@ -774,6 +775,7 @@
         let actions = '';
         if (editable) actions = '<button type="button" class="button primary" data-head="start">Start this page</button>';
         else if (pageOpen(pageId, file) && gh.available() && !gh.signedIn()) actions = '<button type="button" class="button primary" data-head="sign-in">Sign in to start this page</button>';
+        else if (pageOpen(pageId, file) && !gh.available()) actions = '<span class="tool-locked">Editing turns on once sign-in is set up for this course.</span>';
         setHead(crumbsFor(pageId), actions, pagerLinks(pageId));
         contentEl.innerHTML = '<h1>' + escapeHtml(title) + '</h1>' + statusBanner(sectionStatus(sectionForPage(pageId) || 'milestones'), task) + pendingBanner(file) +
           '<p>This page has not been started yet.</p>' +
