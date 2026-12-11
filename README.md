@@ -1,11 +1,11 @@
 # Team site
 
-This repository stores your team's agency project site. You do not need to work here. Everything happens on the site itself, at the address listed on the right under About.
+This repository stores your team's agency project pages. You do not need to work here. Everything happens on the course site, https://junha-kim-advertising.github.io, where you sign in and land on your team's site.
 
 ## First time
 
 1. Accept the email invitation from GitHub to join the course organization. If you have no GitHub account, the invitation lets you create one with your school email.
-2. Open your team site and click **Sign in to edit and comment**. Approve the app once.
+2. Open https://junha-kim-advertising.github.io and click **Sign in with GitHub**. Approve the app once. Your team's site opens.
 3. Click **Change my name** under your name to choose how the site shows you.
 
 ## Working on the site
