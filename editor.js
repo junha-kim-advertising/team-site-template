@@ -233,6 +233,13 @@ window.Site = window.Site || {};
       } else if (b.type === 'kv') {
         html += '<div class="ed-kv">';
         b.rows.forEach(function (r, ri) {
+          const fixed = self.o.fixedRows && self.o.fixedRows[plainLabel(r[0])];
+          if (fixed) {
+            // Shown, never edited. The saved page keeps this line exactly as it was.
+            html += '<div class="ed-kv-row"><span>' + esc(r[0]) + '</span><div class="ed-fixed">' + esc(fixed.value || r[1]) +
+              (fixed.note ? '<small class="ed-fixed-note">' + esc(fixed.note) + '</small>' : '') + '</div></div>';
+            return;
+          }
           html += '<label class="ed-kv-row"><span>' + esc(r[0]) + '</span>' +
             self.field(r[1], self.choicesFor(r[0], b), 'data-b="' + bi + '" data-r="' + ri + '" data-c="1"', false) + '</label>';
         });

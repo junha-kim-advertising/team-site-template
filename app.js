@@ -45,8 +45,16 @@
     files: {},
     editing: null,
     selection: null,
-    skipHash: false
+    skipHash: false,
+    studentView: false
   };
+
+  // The instructor can switch to the student view to see the site exactly as team members do.
+  const viewStrip = document.createElement('div');
+  viewStrip.id = 'view-strip';
+  viewStrip.className = 'view-strip';
+  viewStrip.hidden = true;
+  headEl.parentNode.insertBefore(viewStrip, headEl);
 
   marked.setOptions({ breaks: true, gfm: true });
 
@@ -135,7 +143,9 @@
   function instructor() { return (state.course && state.course.course && state.course.course.instructor) || { username: '', display: 'Instructor' }; }
   function members() { return (state.course && state.course.members) || []; }
   function me() { const u = gh.user(); return u ? u.login : ''; }
-  function isInstructor() { const u = me(); return !!u && u.toLowerCase() === String(instructor().username || '').toLowerCase(); }
+  function isInstructorAccount() { const u = me(); return !!u && u.toLowerCase() === String(instructor().username || '').toLowerCase(); }
+  function isInstructor() { return isInstructorAccount() && !state.studentView; }
+  function inStudentView() { return isInstructorAccount() && state.studentView; }
   function canWrite() { return gh.signedIn() && (state.perms.push || state.perms.admin); }
 
   function displayName(username) {
@@ -550,16 +560,36 @@
     }
     const u = gh.user();
     accountEl.innerHTML = '<div class="account-row">' + (u.avatar ? '<img src="' + escapeHtml(u.avatar) + '&s=64" alt="">' : '') +
-      '<div><div class="account-name">' + escapeHtml(displayName(u.login)) + '</div>' +
+      '<div><div class="account-name">' + escapeHtml(displayName(u.login)) + (inStudentView() ? ' <span class="account-tag">student view</span>' : '') + '</div>' +
       '<div class="account-links">' + (canWrite() ? '<button type="button" class="linkish" id="change-name">Change my name</button>' : '<span class="muted small">Not on this team</span>') +
-      '<button type="button" class="linkish" id="sign-out">Sign out</button></div></div></div>';
+      '<button type="button" class="linkish" id="sign-out">Sign out</button></div></div></div>' +
+      (isInstructorAccount() ? '<button type="button" class="button block view-switch" data-view-switch>' + (state.studentView ? 'Back to instructor view' : 'See as student') + '</button>' : '');
     document.getElementById('sign-out').addEventListener('click', function () {
       if (state.editing && state.editing.editor.changed && !window.confirm('Sign out and lose your unsaved changes?')) return;
       gh.signOut(); state.perms = { push: false, admin: false }; state.files = {}; state.editing = null;
-      renderAccount(); rerender();
+      renderAccount(); renderViewStrip(); rerender();
     });
     const change = document.getElementById('change-name');
     if (change) change.addEventListener('click', nameModal);
+  }
+
+  function renderViewStrip() {
+    const on = inStudentView();
+    viewStrip.hidden = !on;
+    viewStrip.innerHTML = on ? '<span><strong>Student view.</strong> This is what team members see. Anything you save is still saved under your name.</span>' +
+      '<button type="button" class="button small" data-view-switch>Back to instructor view</button>' : '';
+  }
+
+  function switchView() {
+    if (!isInstructorAccount()) return;
+    if (state.editing && state.editing.editor.changed) { toast('Save or cancel your changes first.', 'warn'); return; }
+    if (state.editing) finishEdit();
+    state.studentView = !state.studentView;
+    storageSet('student-view:' + window.location.pathname, state.studentView ? '1' : '');
+    renderAccount();
+    renderViewStrip();
+    rerender();
+    toast(state.studentView ? 'You are now seeing the site as a student.' : 'Back to the instructor view.');
   }
 
   function nameModal() {
@@ -743,6 +773,7 @@
       if (pageId === 'pitch') contentEl.innerHTML = prefix + pitchBody();
       else contentEl.innerHTML = prefix + renderMarkdown(result.text);
       if (pageId === 'milestones') insertMilestoneList();
+      showTaskDue(contentEl, task);
       enhance(contentEl);
       contentEl.dataset.commentable = '1';
       attachCommentBars(pageId);
@@ -750,6 +781,17 @@
       wireHead(pageId, file, result);
       toolsEl.innerHTML = pagerLinks(pageId) + '<p class="tool-note">Select any text on the page to comment on that exact passage.</p>';
       if (scrollTo) { const target = document.getElementById(scrollTo); if (target) target.scrollIntoView(); }
+    });
+  }
+
+  // The Due line on a page always shows the deadline set in the course dashboard, never typed text.
+  function dueText(task) { return task && task.due ? describeLocal(task.due) + ' ' + zoneLabel() : ''; }
+  function showTaskDue(root, task) {
+    const text = dueText(task);
+    if (!text) return;
+    root.querySelectorAll('tr').forEach(function (row) {
+      const cells = row.children;
+      if (cells.length === 2 && cells[0].textContent.trim().toLowerCase() === 'due') cells[1].innerHTML = text;
     });
   }
 
@@ -852,7 +894,8 @@
     contentEl.appendChild(holder);
     delete contentEl.dataset.commentable;
     toolsEl.innerHTML = '<div class="action-bar"><button type="button" class="button" id="edit-cancel-2">Cancel</button><button type="button" class="button primary" id="edit-save-2">Save changes</button></div>';
-    const options = { container: holder, markdown: text, page: kind, isWeek: /^week\d+$/.test(pageId), me: me(), onDirty: function () { document.getElementById('save-state').textContent = 'Unsaved changes'; } };
+    const options = { container: holder, markdown: text, page: kind, isWeek: /^week\d+$/.test(pageId), me: me(), onDirty: function () { document.getElementById('save-state').textContent = 'Unsaved changes'; },
+      fixedRows: { due: { value: dueText(task), note: isInstructor() ? 'Change due dates in the course dashboard under Tasks.' : 'Set by your instructor.' } } };
     state.editing.editor = pageId === 'pitch' ? new window.Site.SlideEditor(options) : new window.Site.Editor(options);
     ['edit-save', 'edit-save-2'].forEach(function (id) { document.getElementById(id).addEventListener('click', saveEdit); });
     ['edit-cancel', 'edit-cancel-2'].forEach(function (id) { document.getElementById(id).addEventListener('click', cancelEdit); });
@@ -1159,8 +1202,11 @@
         state.pending = results[3] || [];
         return reloadThreads();
       }).then(function () {
+        state.studentView = isInstructorAccount() && storageGet('student-view:' + window.location.pathname) === '1';
+        document.addEventListener('click', function (e) { if (e.target.closest('[data-view-switch]')) switchView(); });
         buildNav();
         renderAccount();
+        renderViewStrip();
         setupSelectionComments();
         contentEl.addEventListener('click', onCommentClick);
         modalBack.addEventListener('click', onCommentClick);
